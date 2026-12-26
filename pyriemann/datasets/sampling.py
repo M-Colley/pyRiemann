@@ -234,7 +234,7 @@ def _slice_one_sample(ptarget, x0, w, rs):
 
 
 def _slice_sampling(ptarget, n_samples, x0, n_burnin=20, thin=10,
-                    random_state=None, n_jobs=1):
+                    random_state=None):
     """Slice sampling procedure.
 
     Implementation of a slice sampling algorithm for sampling from any target
@@ -263,9 +263,6 @@ def _slice_sampling(ptarget, n_samples, x0, n_burnin=20, thin=10,
         expect the whole sampling procedure to take longer.
     random_state : int | RandomState instance | None, default=None
         Pass an int for reproducible output across multiple function calls.
-    n_jobs : int, default=1
-        Number of jobs to use for the computation. This works by computing
-        each sample in parallel. If -1 all CPUs are used.
 
     Returns
     -------
@@ -289,10 +286,11 @@ def _slice_sampling(ptarget, n_samples, x0, n_burnin=20, thin=10,
 
     n_samples_total = (n_samples + n_burnin) * thin
 
-    samples = Parallel(n_jobs=n_jobs)(
-        delayed(_slice_one_sample)(ptarget, x0, w, rs)
-        for _ in range(n_samples_total)
-    )
+    # each state of the Markov chain is drawn from the previous one
+    xt, samples = x0, []
+    for _ in range(n_samples_total):
+        xt = _slice_one_sample(ptarget, xt, w, rs)
+        samples.append(xt)
 
     samples = np.array(samples)[(n_burnin * thin):][::thin]
 
@@ -318,8 +316,7 @@ def _sample_parameter_r(n_samples, n_dim, sigma,
     random_state : int | RandomState instance | None, default=None
         Pass an int for reproducible output across multiple function calls.
     n_jobs : int, default=1
-        Number of jobs to use for the computation. This works by computing
-        each sample in parallel. If -1 all CPUs are used.
+        Not used, the samples of a Markov chain are computed one after another.
     sampling_method : {"auto", "slice", "rejection"}, default="auto"
         Method used to sample parameter r.
         If "auto", sampling_method will be equal to "slice" for n_dim != 2 and
@@ -350,7 +347,6 @@ def _sample_parameter_r(n_samples, n_dim, sigma,
         n_samples=n_samples,
         x0=x0,
         random_state=random_state,
-        n_jobs=n_jobs,
     )
 
     return r_samples
@@ -417,8 +413,7 @@ def _sample_gaussian_centered(n_matrices, n_dim, sigma, random_state=None,
     random_state : int | RandomState instance | None, default=None
         Pass an int for reproducible output across multiple function calls.
     n_jobs : int, default=1
-        Number of jobs to use for the computation. This works by computing
-        each sample in parallel. If -1 all CPUs are used.
+        Not used, the samples of a Markov chain are computed one after another.
     sampling_method : {"auto", "slice", "rejection"}, default="auto"
         Method used to sample parameter r.
         If "auto", sampling_method will be equal to "slice" for n_dim != 2 and
@@ -506,9 +501,7 @@ def sample_gaussian(n_matrices, mean, sigma, random_state=None,
     random_state : int | RandomState instance | None, default=None
         Pass an int for reproducible output across multiple function calls.
     n_jobs : int, default=1
-        When ``sigma`` is a float, number of jobs to use for the computation.
-        This works by computing each sample in parallel.
-        If -1 all CPUs are used.
+        Not used, the samples of a Markov chain are computed one after another.
 
         .. versionadded:: 0.3
     sampling_method : {"auto", "slice", "rejection"}, default="auto"

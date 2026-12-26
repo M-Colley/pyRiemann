@@ -123,6 +123,13 @@ v0.13.dev
 - Correct :class:`pyriemann.datasets.RandomOverSampler` when sampling HPD matrices.
   :pr:`508` by :user:`qbarthelemy`
 
+- Fix slice sampling in :func:`pyriemann.datasets.sample_gaussian` and
+  :func:`pyriemann.datasets.make_gaussian_blobs`, which restarted the Markov
+  chain from its initial state for every sample, giving a wrong distribution,
+  and duplicated samples for ``n_jobs`` different from 1. ``n_jobs`` is no
+  longer used by these functions.
+  :pr:`560` by :user:`M-Colley`
+
 - Correct :class:`pyriemann.estimation.Shrinkage` when shrinking HPD matrices.
   :pr:`510` by :user:`qbarthelemy`
 

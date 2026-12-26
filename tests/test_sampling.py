@@ -1,6 +1,7 @@
 import numpy as np
 from numpy.testing import assert_array_equal
 import pytest
+from scipy.integrate import quad
 
 from pyriemann.datasets import sample_gaussian, RandomOverSampler
 from pyriemann.geometry.distance import distance_riemann
@@ -79,6 +80,34 @@ def test_sample_gaussian_dispersion(dtype, n_jobs):
     avg_d1 = np.mean(distance_riemann(X1, mean))
     avg_d2 = np.mean(distance_riemann(X2, mean))
     assert avg_d1 < avg_d2
+
+
+@pytest.mark.parametrize("sigma", [0.5, 2])
+def test_sample_gaussian_slice_distribution(sigma):
+    """Mean squared distance to the mean, compared to its exact value"""
+    X = sample_gaussian(
+        500, np.eye(2), sigma * np.sqrt(2), random_state=42,
+        sampling_method="slice",
+    )
+    dist = np.mean(distance_riemann(X, np.eye(2)) ** 2)
+
+    # for 2x2 matrices, the sum and difference of log-eigenvalues are
+    # independent: Gaussian, and Gaussian weighted by sinh
+    def pdf(u):
+        return np.exp(-u**2 / (2 * sigma**2)) * np.sinh(u / np.sqrt(2))
+
+    norm = quad(pdf, 0, 20 * sigma)[0]
+    var_diff = quad(lambda u: u**2 * pdf(u), 0, 20 * sigma)[0] / norm
+    assert dist == pytest.approx(sigma**2 + var_diff, rel=0.1)
+
+
+def test_sample_gaussian_n_jobs():
+    """n_jobs does not change the samples"""
+    X1, X2 = [
+        sample_gaussian(50, np.eye(3), 1, random_state=42, n_jobs=n_jobs)
+        for n_jobs in [1, 2]
+    ]
+    assert_array_equal(X1, X2)
 
 
 def test_sample_gaussian_errors_sigma():

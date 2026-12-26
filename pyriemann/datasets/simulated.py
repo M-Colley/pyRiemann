@@ -271,8 +271,7 @@ def make_gaussian_blobs(n_matrices=100, n_dim=2, class_sep=1.0, class_disp=1.0,
     random_state : int, RandomState instance or None, default=None
         Pass an int for reproducible output across multiple function calls.
     n_jobs : int, default=1
-        The number of jobs to use for the computation. This works by computing
-        each of the class centroid in parallel. If -1 all CPUs are used.
+        Not used, the samples of a Markov chain are computed one after another.
 
         .. versionadded:: 0.3
     sampling_method : {"auto", "slice", "rejection"}, default="auto"
